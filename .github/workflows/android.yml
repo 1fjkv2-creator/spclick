@@ -14,6 +14,10 @@ jobs:
     name: Build SPCLICK APK
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: ./SPCLICK_GBK_AUTO_PAYMENT
+
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
@@ -36,6 +40,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SPCLICK-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: SPCLICK_GBK_AUTO_PAYMENT/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
