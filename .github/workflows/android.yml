@@ -29,20 +29,31 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Find Android Project
-        id: project
-        shell: bash
+      - name: Extract Android Project
         run: |
-          PROJECT_DIR=$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path '*/.gradle/*' -print -quit)
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: Gradle settings file not found!"
+          if [ ! -f SPCLICK_GBK_AUTO_PAYMENT_v2_source.zip ]; then
+            echo "ERROR: Source ZIP not found!"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_DIR")
+          mkdir -p extracted
+          unzip -q SPCLICK_GBK_AUTO_PAYMENT_v2_source.zip -d extracted
+
+      - name: Find Android Project
+        id: project
+        run: |
+          SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Gradle settings file not found in ZIP!"
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Found Android project: $PROJECT_DIR"
+
+          echo "Android project found: $PROJECT_DIR"
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug
@@ -52,6 +63,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SPCLICK-APK
-          path: '**/app/build/outputs/apk/debug/*.apk'
+          path: ${{ steps.project.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
